@@ -1,0 +1,41 @@
+{{ frontmatter }}# {{ name }}
+
+> Generated from `{{ file }}` at `{{ short_sha }}`.
+> Edit generated content through source changes. Human additions belong in Engineer Notes.
+{% if warnings %}
+{{ warnings }}
+{% endif %}
+## Overview
+
+{{ overview }}
+
+## Members
+
+{{ members }}
+
+## Methods
+
+{{ methods }}
+
+## Configuration
+
+{{ configuration }}
+
+## Factory Overrides
+
+{{ overrides }}
+
+## Connectivity
+
+{{ connectivity }}
+{% if related %}
+
+### Related
+
+{{ related }}
+{% endif %}
+## Usage Notes
+
+{{ usage_notes }}
+
+## Engineer Notes

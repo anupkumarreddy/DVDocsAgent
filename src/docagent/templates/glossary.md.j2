@@ -1,0 +1,9 @@
+---
+type: glossary
+---
+# Glossary
+{% for e in entries %}
+- **{{ e.name }}** — [[{{ e.note[:-3] if e.note.endswith('.md') else e.note }}|{{ e.name }}]] (`{{ e.symbol_id }}`)
+{% endfor %}
+
+## Engineer Notes

@@ -1,0 +1,31 @@
+# Tracked, portable project settings. No secrets, no absolute paths.
+schema_version: 1
+project_id: change-me-per-project
+branch: main
+include:
+  - "**/*.sv"
+  - "**/*.svh"
+  - "**/*.f"
+  - "Makefile"
+  - "**/*.mk"
+  - "**/*.sh"
+  - "**/*run*.py"
+  - "**/*regress*.py"
+  - "**/*.yaml"
+  - "**/*.yml"
+doc_hints:
+  - "README*"
+  - "docs/**/*.md"
+exclude:
+  - ".git/**"
+  - "build/**"
+  - "out/**"
+  - "simv*/**"
+max_file_bytes: 1000000
+max_chunk_tokens: 6000
+chars_per_token: 4
+chunk_overlap_lines: 20
+max_concurrency: 8
+max_validation_retries: 2
+deprecation_policy: archive   # or: delete
+rename_redirect: false

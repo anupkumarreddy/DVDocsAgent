@@ -1,0 +1,10 @@
+# Machine-local settings. Untracked. May contain absolute paths, never keys.
+repo_path: /absolute/path/to/dv-repo
+vault_path: /absolute/path/to/obsidian-vault
+provider: anthropic            # or: openai
+model: claude-sonnet-4-5
+api_key_env: ANTHROPIC_API_KEY # name of the env var holding the key
+base_url: ""                   # optional provider endpoint override
+runtime_dir: ""                # optional override; default is OS cache dir
+temperature: 0.0
+max_transient_retries: 5

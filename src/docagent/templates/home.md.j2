@@ -1,0 +1,34 @@
+---
+type: dashboard
+---
+# DV Documentation Dashboard
+
+Source branch `{{ branch }}` documented at `{{ short_sha }}`.
+Symbols tracked: {{ symbol_count }}.
+
+## User Manual
+{% for section in sections %}
+- [[User Manual/{{ section }}|{{ section }}]]
+{% endfor %}
+
+## Reference Manual
+
+```dataview
+TABLE kind, uvc, file FROM "Reference Manual" WHERE type = "reference" SORT uvc, class
+```
+
+See [[Glossary]] for the symbol index.
+{% if pending %}
+
+## Pending files (extraction incomplete)
+{% for p in pending %}
+- `{{ p }}`
+{% endfor %}
+{% endif %}
+{% if deprecated %}
+
+## Deprecated symbols
+{% for d in deprecated %}
+- `{{ d }}`
+{% endfor %}
+{% endif %}

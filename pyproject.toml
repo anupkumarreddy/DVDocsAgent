@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docagent"
+version = "0.1.0"
+description = "DV documentation agent: maintains an Obsidian vault from a SystemVerilog/UVM repository"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["systemverilog", "uvm", "documentation", "obsidian", "verification"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Documentation",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2.7,<3",
+    "typer>=0.12,<0.28",
+    "pyyaml>=6,<7",
+    "jinja2>=3.1,<4",
+    "langgraph>=1.2.11,<2",
+    "langgraph-checkpoint-sqlite>=3.1.1,<4",
+    "langchain-core>=1.5.4,<2",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai>=1.4.3,<2"]
+anthropic = ["langchain-anthropic>=1.5.5,<2"]
+dev = [
+    "build>=1.2,<2",
+    "check-manifest>=0.50,<1",
+    "pip-audit>=2.9,<3",
+    "pytest>=8,<10",
+    "ruff>=0.12,<1",
+]
+
+[project.scripts]
+docagent = "docagent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+docagent = ["py.typed", "templates/**/*.j2", "templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "RUF"]
+ignore = ["B008"] # Typer uses Option calls as declarative parameter defaults.
