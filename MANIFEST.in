@@ -3,6 +3,7 @@ include README.md
 include CONTRIBUTING.md
 include SECURITY.md
 include .editorconfig
+include *.example
 include dv-doc-agent-spec.md
 recursive-include docs *.md
 recursive-include examples *.yaml
