@@ -91,6 +91,14 @@ def _invoke(ctx: RunContext, model: StructuredModel, payload, thread_id: str):
         config = {
             "configurable": {"thread_id": thread_id},
             "max_concurrency": ctx.project.max_concurrency,
+            "run_name": "docagent.sync",
+            "tags": ["docagent", ctx.local.provider],
+            "metadata": {
+                "docagent_run_id": thread_id,
+                "source_branch": ctx.project.branch,
+                "model_provider": ctx.local.provider,
+                "model_name": ctx.local.model,
+            },
         }
         try:
             result = graph.invoke(payload, config=config)

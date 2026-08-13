@@ -43,3 +43,20 @@ def test_make_anchors():
 def test_readme_no_anchors():
     anchors = scan_anchors("README.md", "readme_hint", "class fake extends nothing;")
     assert anchors.anchors == []
+
+
+def test_sv_comments_do_not_create_false_anchors():
+    source = """// This function describes a create() and .connect() call.
+/*
+class fake extends uvm_test;
+uvm_config_db #(int)::set(null, "*", "value", 1);
+*/
+string url = "https://example.invalid//not-a-comment";
+string description = "function fake_function();";
+bit enabled = 1'b0; // task fake_task();
+function void real_function(); // task fake_task();
+endfunction
+"""
+    anchors = scan_anchors("commented.sv", "sv", source).anchors
+
+    assert [(a.kind, a.name) for a in anchors] == [("function_decl", "real_function")]

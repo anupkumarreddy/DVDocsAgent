@@ -19,6 +19,9 @@ HARD RULES
    invent wikilink targets or note paths.
 8. If evidence supports only the ingredients of a scenario, label it as an
    "example configuration", never as a verified end-to-end flow.
+9. Numeric defaults and configured values must name their exact scope and cite
+   the evidence that contains that exact value. Do not combine a test-level
+   default with a sequence-level fallback or another similarly named setting.
 """
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import textwrap
+
 from ..paths import PathSafetyError, normalize_repo_path
 from ..schemas.evidence import Evidence, StrictModel
 from ..schemas.manifest import ClassManifest, FileManifest
@@ -30,7 +32,22 @@ def quote_matches(ev: Evidence, block: str) -> bool:
         return True
     stripped_lines = "\n".join(line.rstrip() for line in block.split("\n"))
     stripped_quote = "\n".join(line.rstrip() for line in quote.split("\n"))
-    return bool(stripped_quote) and stripped_quote in stripped_lines
+    if stripped_quote and stripped_quote in stripped_lines:
+        return True
+    dedented_block = textwrap.dedent(stripped_lines)
+    dedented_quote = textwrap.dedent(stripped_quote)
+    if dedented_quote and dedented_quote in dedented_block:
+        return True
+    indentation_normalized_block = "\n".join(
+        line.lstrip() for line in stripped_lines.split("\n")
+    )
+    indentation_normalized_quote = "\n".join(
+        line.lstrip() for line in stripped_quote.split("\n")
+    )
+    return (
+        bool(indentation_normalized_quote)
+        and indentation_normalized_quote in indentation_normalized_block
+    )
 
 
 def _iter_claims(manifest: FileManifest):
@@ -284,7 +301,7 @@ def _anchor_coverage(manifest: FileManifest, anchors: AnchorSet) -> list[Diagnos
         "package_decl": (unit_spans, "package declaration"),
         "function_decl": (method_spans, "function declaration"),
         "task_decl": (method_spans, "task declaration"),
-        "config_db": (configdb_spans, "uvm_config_db call"),
+        "config_db": (configdb_spans + fact_spans, "uvm_config_db call"),
         "connect": (connect_spans, ".connect() call"),
         "create": (create_spans, "create() call"),
         "override": (override_spans, "factory override"),

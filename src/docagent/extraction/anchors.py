@@ -42,21 +42,79 @@ _SV_KINDS = {"sv", "svh"}
 _BUILD_KINDS = {"makefile", "script", "regress_config", "filelist"}
 
 
+def _sv_code_only(line: str, in_block_comment: bool) -> tuple[str, bool]:
+    """Remove SV comments while preserving quoted strings and line positions."""
+    out: list[str] = []
+    i = 0
+    quote = ""
+    escaped = False
+    while i < len(line):
+        if in_block_comment:
+            end = line.find("*/", i)
+            if end < 0:
+                return "".join(out), True
+            i = end + 2
+            in_block_comment = False
+            continue
+        char = line[i]
+        if quote:
+            out.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+            i += 1
+            continue
+        if char == '"':
+            quote = char
+            out.append(char)
+            i += 1
+            continue
+        if line.startswith("//", i):
+            break
+        if line.startswith("/*", i):
+            in_block_comment = True
+            i += 2
+            continue
+        out.append(char)
+        i += 1
+    return "".join(out), in_block_comment
+
+
+def _inside_sv_string(line: str, offset: int) -> bool:
+    quoted = False
+    escaped = False
+    for char in line[:offset]:
+        if escaped:
+            escaped = False
+        elif quoted and char == "\\":
+            escaped = True
+        elif char == '"':
+            quoted = not quoted
+    return quoted
+
+
 def scan_anchors(path: str, file_type: str, text: str) -> AnchorSet:
     result = AnchorSet()
     if file_type == "readme_hint":
         return result
     lines = text.split("\n")
+    in_block_comment = False
     for i, line in enumerate(lines, start=1):
         stripped = line.strip()
         if file_type in _SV_KINDS:
-            m = _CLASS_RE.match(line)
+            code, in_block_comment = _sv_code_only(line, in_block_comment)
+            if not code.strip():
+                continue
+            m = _CLASS_RE.match(code)
             if m:
                 result.anchors.append(
                     Anchor(kind="class_decl", name=m.group(1), line=i, text=stripped)
                 )
-            m = _DESIGN_RE.match(line)
-            if m and not stripped.startswith("//"):
+            m = _DESIGN_RE.match(code)
+            if m:
                 result.anchors.append(
                     Anchor(
                         kind=f"{m.group(1)}_decl",
@@ -66,8 +124,12 @@ def scan_anchors(path: str, file_type: str, text: str) -> AnchorSet:
                     )
                 )
             for regex, kind in ((_FUNC_RE, "function_decl"), (_TASK_RE, "task_decl")):
-                m = regex.search(line)
-                if m and "end" + kind.split("_")[0] not in stripped:
+                m = regex.search(code)
+                if (
+                    m
+                    and not _inside_sv_string(code, m.start())
+                    and "end" + kind.split("_")[0] not in code
+                ):
                     result.anchors.append(
                         Anchor(kind=kind, name=m.group(1), line=i, text=stripped)
                     )
@@ -80,7 +142,9 @@ def scan_anchors(path: str, file_type: str, text: str) -> AnchorSet:
                 (_IMPORT_RE, "import"),
                 (_OVERRIDE_RE, "override"),
             ):
-                for m in regex.finditer(line):
+                for m in regex.finditer(code):
+                    if _inside_sv_string(code, m.start()):
+                        continue
                     result.anchors.append(
                         Anchor(
                             kind=kind,
