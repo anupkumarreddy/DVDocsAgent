@@ -6,25 +6,36 @@ The pipeline is a single deterministic LangGraph `StateGraph`. The model never
 chooses tools or routing; every model call is a pure transformation from
 bounded input data to a typed Pydantic output.
 
-```
-START
-  -> load_config_and_state        (lock vault, verify clean worktree)
-  -> capture_source_snapshot      (resolve branch -> immutable SHA once)
-  -> discover_changes
-       -> no_changes -> END                         (nothing to do)
-       -> [Send process_file] * N                   (mapped fan-out)
-  -> reconcile_manifests          (fan-in barrier: runs once)
-  -> diff_manifests               (typed semantic deltas)
-  -> build_connectivity           (literal create/connect edges)
-  -> plan_documents               (RM/UM jobs from deltas + invalidation rules)
-       -> [Send narrate_document] * M               (mapped fan-out)
-  -> assemble_staging             (fan-in barrier; zero-job path supported)
-  -> validate_staging
-  -> prepare_preview              (state.json + preview.patch + report)
-  -> review_gate                  (interrupt() unless --yes)
-       -> abort_cleanup -> END                      (vault untouched)
-       -> promote_and_commit                       (allowlisted paths only)
-  -> finalize_state -> END
+```mermaid
+flowchart TD
+    start([START]) --> load["Load config and state<br/>Lock vault; verify clean worktree"]
+    load --> capture["Capture source snapshot<br/>Resolve branch to one immutable SHA"]
+    capture --> discover{Discover changes}
+    discover -->|No changes or pending files| noChanges[Record in-sync report]
+    noChanges --> finish([END])
+
+    discover -->|N changed or pending files| extract["Parallel extraction<br/>Git blobs to typed evidence manifests"]
+    model[(Configured LLM provider)] --> extract
+    extract --> validateEvidence["Validate evidence and anchors<br/>Retry, prune, or mark pending"]
+    validateEvidence --> reconcile["Reconcile manifests<br/>Preserve stale evidence; track removals"]
+    reconcile --> deltas["Compute semantic deltas"]
+    deltas --> connectivity["Build verified connectivity<br/>Literal create and connect facts only"]
+    connectivity --> plan["Plan Reference and User Manual updates<br/>Deterministic dependency rules"]
+    plan --> narrate["Parallel grounded narration"]
+    model --> narrate
+    narrate --> assemble["Assemble complete staging vault"]
+    assemble --> validateVault["Validate staged vault"]
+    validateVault --> preview["Write state, run report, and preview patch"]
+    preview --> review{Review gate}
+    review -->|Reject| abort["Discard staging<br/>Vault remains unchanged"]
+    abort --> finish
+    review -->|Approve or --yes| promote["Atomically promote allowlisted paths"]
+    promote --> commit["Create one vault Git commit<br/>Record source and run trailers"]
+    commit --> finalize["Finalize state and report<br/>Release vault lock"]
+    finalize --> finish
+
+    trace[(Optional LangSmith tracing)] -. "graph and model telemetry" .-> extract
+    trace -. "run ID, branch, provider, and model metadata" .-> narrate
 ```
 
 State channels use explicit reducers (`operator.add`) for mapped worker

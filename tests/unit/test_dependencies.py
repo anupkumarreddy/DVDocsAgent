@@ -15,6 +15,22 @@ def test_config_change_invalidates_configuration():
     assert "Configuration" in sections
 
 
+def test_config_object_field_change_targets_configuration_not_testcases():
+    deltas = [
+        Delta(
+            kind="member_change",
+            file_path="testbench/my_config.svh",
+            symbol_id="testbench/my_config.svh::class::my_config::4",
+            summary="my_config: changed fields",
+            details={"collections": "fields", "symbol_kind": "config"},
+        )
+    ]
+    sections = affected_um_sections(deltas)
+    assert "Configuration" in sections
+    assert "Testcases" not in sections
+    assert "Use Cases" not in sections
+
+
 def test_test_change_invalidates_testcases_and_use_cases():
     deltas = [
         Delta(

@@ -925,10 +925,25 @@ def build_graph(rt: _Runtime, checkpointer=None):
 def make_checkpointer(db_path: Path):
     import sqlite3
 
+    from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
     from langgraph.checkpoint.sqlite import SqliteSaver
+
+    allowed_types = [
+        FileChange,
+        FileResult,
+        FileManifest,
+        Delta,
+        ConnectivityGraph,
+        RMJob,
+        UMJob,
+        NarrationResult,
+    ]
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), check_same_thread=False)
-    saver = SqliteSaver(conn)
+    saver = SqliteSaver(
+        conn,
+        serde=JsonPlusSerializer(allowed_msgpack_modules=allowed_types),
+    )
     saver.setup()
     return saver, conn

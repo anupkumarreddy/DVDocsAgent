@@ -58,11 +58,14 @@ def reconcile(
             manifests[result.path] = result.manifest
             out.pending_files.append(result.path)
             out.failed_files.append(result.path)
-        elif result.status in ("error", "skipped"):
+        elif result.status == "error":
             out.failed_files.append(result.path)
+            out.pending_files.append(result.path)
             if result.path in manifests:
                 out.stale_files.append(result.path)
-                out.pending_files.append(result.path)
+        elif result.status == "skipped":
+            if result.path in manifests:
+                out.stale_files.append(result.path)
 
     for result in results:
         if result.status not in ("ok", "partial") or result.manifest is None:

@@ -32,6 +32,22 @@ def test_failed_file_kept_stale_and_pending():
     assert "a.sv" in rec.pending_files
 
 
+def test_first_sync_error_is_pending_for_retry():
+    results = [FileResult(path="new.sv", status="error", warnings=["boom"])]
+    rec = reconcile({}, results, StateModel(), "run1", "sha1")
+    assert rec.failed_files == ["new.sv"]
+    assert rec.pending_files == ["new.sv"]
+
+
+def test_skipped_file_is_reported_separately_not_failed_or_pending():
+    results = [
+        FileResult(path="large.sv", status="skipped", skipped_reason="oversized")
+    ]
+    rec = reconcile({}, results, StateModel(), "run1", "sha1")
+    assert rec.failed_files == []
+    assert rec.pending_files == []
+
+
 def test_deleted_file_tombstone():
     prev = {"a.sv": _manifest("a.sv")}
     results = [FileResult(path="a.sv", status="deleted")]

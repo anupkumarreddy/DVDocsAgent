@@ -189,7 +189,10 @@ def _diff_file(prev: FileManifest, cur: FileManifest) -> list[Delta]:
                     file_path=cur.file_path,
                     symbol_id=sid,
                     summary=f"{b.name}: changed {', '.join(changed_colls)}",
-                    details={"collections": ",".join(changed_colls)},
+                    details={
+                        "collections": ",".join(changed_colls),
+                        "symbol_kind": b.kind,
+                    },
                 )
             )
     prev_units = {u.symbol_id: u for u in prev.design_units}

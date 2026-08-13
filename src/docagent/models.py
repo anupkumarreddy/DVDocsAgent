@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .config import LocalConfig
 
@@ -67,7 +67,10 @@ class LangChainStructuredModel:
     def invoke_structured(self, schema: type[T], system: str, user: str) -> T:
         chain = self._chain_cache.get(schema)
         if chain is None:
-            chain = self._chat.with_structured_output(schema)
+            kwargs = (
+                {"method": "function_calling"} if self.cfg.provider == "openai" else {}
+            )
+            chain = self._chat.with_structured_output(schema, **kwargs)
             self._chain_cache[schema] = chain
         messages = [("system", system), ("human", user)]
         self.stats.calls += 1
@@ -77,7 +80,7 @@ class LangChainStructuredModel:
                 return result
             return schema.model_validate(result)
         except Exception as exc:
-            if _is_transient(exc):
+            if _is_transient(exc) or isinstance(exc, ValidationError):
                 self.stats.transient_retries += 1
                 raise TransientModelError(
                     str(exc), retry_after=getattr(exc, "retry_after", None)

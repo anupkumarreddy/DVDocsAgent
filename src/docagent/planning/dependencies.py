@@ -45,7 +45,7 @@ def affected_um_sections(deltas: list[Delta]) -> dict[str, list[str]]:
         elif d.kind in ("file_added", "file_modified") and _is_build_file(d.file_path):
             add("Getting Started", f"build file changed: {d.file_path}")
             add("Build & Regression", f"build file changed: {d.file_path}")
-        elif d.kind == "config_change":
+        elif d.kind == "config_change" or d.details.get("symbol_kind") == "config":
             add("Configuration", f"config change in {d.symbol_id or d.file_path}")
         elif d.kind == "connectivity_change":
             add("Architecture", "verified connectivity changed")
@@ -70,8 +70,20 @@ def _is_build_file(path: str) -> bool:
 
 
 def _is_test_or_sequence(d: Delta) -> bool:
-    text = f"{d.summary} {d.symbol_id} {d.file_path}".lower()
-    return "test" in text or "sequence" in text or "_seq" in text
+    if d.details.get("symbol_kind") in ("test", "sequence"):
+        return True
+    path_parts = d.file_path.lower().split("/")
+    symbol_name = ""
+    if "::class::" in d.symbol_id:
+        symbol_name = d.symbol_id.split("::class::", 1)[1].split("::", 1)[0]
+    text = f"{d.summary} {symbol_name}".lower()
+    return (
+        "tests" in path_parts
+        or "sequences" in path_parts
+        or "test" in text
+        or "sequence" in text
+        or "_seq" in text
+    )
 
 
 def affected_rm_symbols(deltas: list[Delta]) -> dict[str, list[str]]:

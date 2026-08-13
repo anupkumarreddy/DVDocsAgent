@@ -87,6 +87,22 @@ retention terms, or configure an approved compatible endpoint with `base_url`.
 Likely credentials are redacted as a defense in depth measure, not as a
 guarantee that arbitrary sensitive information will be detected.
 
+### LangSmith tracing
+
+LangSmith tracing is opt-in and sends model inputs, outputs, and graph state,
+including source-derived content, to LangSmith. Enable it only for repositories
+whose content is permitted to leave the machine:
+
+```bash
+export LANGSMITH_TRACING=true
+export LANGSMITH_API_KEY=your-key
+export LANGSMITH_PROJECT=dvdocsagent-development
+```
+
+Each traced graph run is named `docagent.sync` and includes the docagent run ID,
+source branch, provider, and model as metadata. Keep tracing disabled by leaving
+`LANGSMITH_TRACING=false` or unset.
+
 ## Trust boundaries
 
 - All source-repository content (code, comments, READMEs, scripts, YAML) is

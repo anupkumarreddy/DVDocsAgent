@@ -118,6 +118,28 @@ def test_quote_matches_crlf():
     assert quote_matches(ev, "line1\nline2")
 
 
+def test_multiline_quote_matches_when_only_common_indentation_differs():
+    ev = Evidence(
+        file_path="a.sv",
+        start_line=1,
+        end_line=3,
+        quote="function void build_phase();\n  create();\nendfunction",
+    )
+    block = "   function void build_phase();\n     create();\n   endfunction"
+    assert quote_matches(ev, block)
+
+
+def test_multiline_quote_matches_when_each_line_indentation_differs():
+    ev = Evidence(
+        file_path="a.sv",
+        start_line=1,
+        end_line=4,
+        quote="task body;\n  if (ready) begin\n     send();\n  end",
+    )
+    block = "   task body;\n      if (ready) begin\n         send();\n      end"
+    assert quote_matches(ev, block)
+
+
 def test_prune_invalid_claims():
     m = make_manifest()
     m.classes[0].fields[0].evidence = Evidence(
